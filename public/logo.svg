@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="StressTestAPI">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)"/>
+  <!-- escala do medidor: faixa normal e zona de limite -->
+  <path d="M13 40 A19 19 0 0 1 45.43 26.57" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="5" stroke-linecap="round"/>
+  <path d="M45.43 26.57 A19 19 0 0 1 51 40" fill="none" stroke="#ff6b57" stroke-width="5" stroke-linecap="round"/>
+  <!-- marcas da escala -->
+  <g stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round">
+    <line x1="22.5" y1="30.5" x2="24.2" y2="32.2"/>
+    <line x1="32" y1="26.5" x2="32" y2="29"/>
+  </g>
+  <!-- ponteiro perto do limite -->
+  <line x1="32" y1="40" x2="45.2" y2="31.2" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="32" cy="40" r="4.6" fill="#fff"/>
+  <circle cx="32" cy="40" r="1.8" fill="#1e3a8a"/>
+  <!-- barras de vazao crescendo -->
+  <g fill="#fff" fill-opacity=".85">
+    <rect x="22" y="50" width="4" height="4" rx="1"/>
+    <rect x="28" y="48" width="4" height="6" rx="1"/>
+    <rect x="34" y="46" width="4" height="8" rx="1"/>
+    <rect x="40" y="44" width="4" height="10" rx="1" fill="#ff6b57" fill-opacity="1"/>
+  </g>
+</svg>

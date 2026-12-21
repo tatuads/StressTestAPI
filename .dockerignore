@@ -1,0 +1,9 @@
+node_modules
+data
+*.xlsx
+*.docx
+*.log
+.git
+Dockerfile
+docker-compose.yml
+.dockerignore

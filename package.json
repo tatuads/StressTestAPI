@@ -1,0 +1,17 @@
+{
+  "name": "stresstestapi",
+  "version": "1.0.0",
+  "description": "Teste de carga e estresse de APIs HTTP (capacidade, saturacao e relatorios)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "selftest": "node tools/selftest.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

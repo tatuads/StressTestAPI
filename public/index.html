@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light">
+  <script>var m='light';try{if(localStorage.getItem('sto.theme')==='dark')m='dark';}catch(e){}document.documentElement.setAttribute('data-theme',m);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StressTestAPI</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/report.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><img class="brand-logo" src="/logo.svg" alt="" width="40" height="40"><span class="brand-name">StressTest<b>API</b></span><small>Carga e estresse para medir a capacidade das APIs</small></div>
+    <nav id="tabs">
+      <button data-tab="novo" class="btn3d active"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo teste</span></button>
+      <button data-tab="roteiro" class="btn3d"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>Roteiro</span> <span id="scriptDot" class="rundot" hidden></span></button>
+      <button data-tab="execucao" class="btn3d"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span>Execução</span> <span id="runDot" class="rundot" hidden></span></button>
+      <button data-tab="apis" class="btn3d"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>APIs</span></button>
+      <button data-tab="credenciais" class="btn3d"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><span>Credenciais</span></button>
+      <button data-tab="massa" class="btn3d"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M10 10v9"/></svg><span>Fontes</span></button>
+      <button data-tab="historico" class="btn3d"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Histórico</span></button>
+    </nav>
+  </aside>
+  <div id="themeSlot" class="theme-corner"></div>
+
+  <main>
+    <!-- NOVO TESTE -->
+    <section id="tab-novo" class="tab active">
+      <div id="onboard" class="panel onboard" hidden></div>
+      <div class="cols">
+        <form id="form" class="col-main" autocomplete="off">
+          <div class="panel rehearsal" id="rehearsalPanel">
+            <label class="check switch"><input type="checkbox" id="rehearsal"> <b>Modo de ensaio</b>: mock local, sem chamar o Entra ID nem o API Gateway</label>
+            <div id="rehearsalBody" hidden>
+              <p class="hint">Para ensaiar o procedimento (teste avulso ou roteiro), ver a Execução, os alertas e o relatório sem tocar em produção. Credenciais não são necessárias. Os resultados ficam marcados como <b>[ENSAIO]</b> no histórico.
+              O mock simula: latência base, capacidade por API (acima dela a latência cresce e surgem 5xx; o padrão de 600 TPS fica acima da meta, baixe para ver uma ruptura), rate limit do APIM (429), 412 EC008 no agendamento, retry do APIM (+3s) e endereços de Manaus (CEP 69...) mais lentos.</p>
+              <div class="grid3">
+                <label>Latência base (ms)<input id="mk-latencyMs" type="number" min="1"><small>O agendamento usa 3x esse valor.</small></label>
+                <label>Capacidade por API (TPS)<input id="mk-capacityTps" type="number" min="1"><small>Acima disso: latência sobe e aparecem 5xx.</small></label>
+                <label>5xx base (%)<input id="mk-err5xxPct" type="number" min="0" max="100" step="0.1"></label>
+                <label>Rate limit por API (chamadas/min)<input id="mk-rateLimitPerMin" type="number" min="0"><small>0 = sem 429. Real hoje: 400 (endereço/agendamento) e 200 (viabilidade).</small></label>
+                <label>412 EC008 no agendamento (%)<input id="mk-ec008Pct" type="number" min="0" max="100" step="0.1"></label>
+                <label class="check" style="align-self:end"><input type="checkbox" id="mk-retrySim"> Simular retry do API Gateway (+3s)</label>
+              </div>
+              <div class="row"><button type="button" class="secondary small" id="btnMockDefault">Restaurar padrões do mock</button></div>
+            </div>
+          </div>
+          <div class="panel" id="credPanel">
+            <h2>1. Credenciais</h2>
+            <p class="hint">Marque a(s) credencial(is) que vai usar (cadastradas na aba Credenciais): as APIs que ela cobre ficam liberadas em 2. APIs. Os segredos são digitados aqui e ficam só na memória desta página: não são gravados em disco, no navegador nem no relatório, e somem ao recarregar a página.</p>
+            <div id="authPick"></div>
+          </div>
+
+          <div class="panel">
+            <h2>2. APIs</h2>
+            <div id="apiChecks" class="apichecks"></div>
+            <p class="hint">Só ficam liberadas as APIs cobertas pelas credenciais escolhidas em 1 (no ensaio, todas). Marque o domínio ou uma pasta para testar todas as APIs dele, ou escolha APIs individuais. O TPS escolhido vale para cada API selecionada. Ex.: 3 APIs a 100 TPS = 300 requisições/s no total.</p>
+          </div>
+
+          <div class="panel">
+            <h2>3. Modalidade</h2>
+            <div id="modeCards" class="modecards"></div>
+            <div id="modeParams" class="grid3"></div>
+            <div id="modeObs"></div>
+          </div>
+
+          <div class="panel">
+            <h2>4. Critérios e parâmetros</h2>
+            <div class="grid3">
+              <label>Meta de referência (TPS por API)<input name="targetTps" type="number" min="1" value="500"><small class="hint" style="margin:0">A definir. Só referência no relatório; o resultado principal é o TPS máximo de cada API.</small></label>
+              <label>Erro máximo por estágio (%)<input name="maxErrorPct" type="number" min="0" step="0.1" value="1"></label>
+              <label>Vazão mínima 2xx (% do alvo)<input name="minAchievedPct" type="number" min="0" max="100" value="95"></label>
+              <label>Timeout por requisição (ms)<input name="timeoutMs" type="number" min="1000" value="30000"></label>
+              <label>Máx. requisições simultâneas<input name="maxInFlight" type="number" min="10" value="5000"></label>
+              <label>Abortar se erro em 10s &ge; (%)<input name="abortErrorPct" type="number" min="0" max="100" value="50"><small>0 desativa. Proteção para produção.</small></label>
+            </div>
+            <h3 class="subh">SLA de latência p95 por API (ms)</h3>
+            <div class="sla-help">
+              <p><b>O que é:</b> p95 é o tempo em que 95% das chamadas respondem (só 5% demoram mais). Em cada estágio, se o p95 da API passar do valor abaixo, o estágio é <b>reprovado</b> e, na escada, o teste para ali.</p>
+              <p><b>Como definir:</b> use o tempo aceitável combinado com o negócio para a jornada no portal. Sem esse acordo, use cerca de <b>1,5x o p95 do Smoke</b> (latência sem carga): menos que isso reprova mesmo sem carga; muito mais esconde a degradação.</p>
+              <p><b>Padrão:</b> valores sugeridos a partir do Smoke de 14/12. O que você alterar fica salvo neste navegador.</p>
+            </div>
+            <div id="slaInputs" class="grid3"></div>
+            <div class="row" style="margin-top:4px">
+              <button type="button" class="secondary small" id="btnSlaSmoke">Sugerir pelo último Smoke (1,5x p95)</button>
+              <button type="button" class="secondary small" id="btnSlaDefault">Restaurar padrões</button>
+              <span id="slaMsg" class="inline-msg"></span>
+            </div>
+            <label class="check"><input type="checkbox" name="stopOnFail" checked> Na escada, parar no primeiro estágio reprovado</label>
+            <h3 class="subh">Respostas funcionais (não contam como erro)</h3>
+            <div class="sla-help">
+              <p>Respostas de regra de negócio em que a API funcionou e respondeu corretamente, como "sem slots para o período". Elas contam como <b>sucesso</b> na taxa de erro e na vazão e aparecem separadas no relatório como "Resposta funcional".</p>
+              <p>A regra vale quando a API, o código HTTP e o texto informado (opcional) aparecem no corpo da resposta. 429 e 5xx nunca são funcionais. As regras ficam salvas no servidor e são registradas em cada teste.</p>
+            </div>
+            <div id="rulesView"></div>
+            <label class="check"><input type="checkbox" name="count404AsSuccess"> Considerar também qualquer HTTP 404 como resposta funcional (endereço/ID não encontrado)</label>
+            <details class="adv">
+              <summary>Endpoint das APIs avulsas</summary>
+              <div class="grid2">
+                <label>URL base geral<input name="baseUrl" value="https://apim.example.com"><small>Valor de {{baseUrl}} nas APIs que não pertencem a um domínio. As APIs de um domínio usam a URL base dele (painel 2. APIs). Os parâmetros de cada API ficam na aba APIs.</small></label>
+              </div>
+            </details>
+          </div>
+
+          <div class="panel">
+            <h2>5. Identificação</h2>
+            <div class="grid2">
+              <label>Nome do teste<input name="name" placeholder="Ex.: Escada até 500 TPS - endereço"></label>
+              <label>Descrição / contexto<textarea name="description" rows="2" placeholder="Ambiente, janela, quem acompanhou, mudanças aplicadas..."></textarea></label>
+            </div>
+          </div>
+        </form>
+
+        <aside class="col-side">
+          <div class="panel sticky">
+            <h2>Plano</h2>
+            <div id="planSummary"></div>
+            <div id="limitWarn"></div>
+            <div id="authWarn"></div>
+            <label class="check" id="ackWrap" hidden><input type="checkbox" id="ack"> Ciente: os limites do API Gateway serão ajustados ou o teste vai medir o rate limit (429)</label>
+            <button id="btnStart" class="primary" type="button">Iniciar teste</button>
+            <div id="startMsg" class="inline-msg"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ROTEIRO -->
+    <section id="tab-roteiro" class="tab">
+      <div id="scriptView"></div>
+    </section>
+
+    <!-- EXECUCAO -->
+    <section id="tab-execucao" class="tab">
+      <div id="runView"></div>
+    </section>
+
+    <!-- HISTORICO -->
+    <section id="tab-historico" class="tab">
+      <div id="histView"></div>
+    </section>
+
+    <!-- RELATORIO -->
+    <section id="tab-relatorio" class="tab">
+      <div class="report-actions" id="reportActions"></div>
+      <div id="reportView" class="sr-page"></div>
+    </section>
+
+    <!-- APIS -->
+    <section id="tab-apis" class="tab">
+      <div id="apisView"></div>
+    </section>
+
+    <!-- CREDENCIAIS -->
+    <section id="tab-credenciais" class="tab">
+      <div id="credView"></div>
+    </section>
+
+    <!-- FONTES DE DADOS (public/sources.js) -->
+    <section id="tab-massa" class="tab">
+      <div id="massaView"></div>
+    </section>
+  </main>
+
+  <script src="/report.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

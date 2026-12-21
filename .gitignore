@@ -1,0 +1,30 @@
+# Dependencias
+node_modules/
+
+# Estado da aplicacao (historico, roteiros, cadastro de APIs, perfis, fontes): recriado na primeira execucao.
+# As pastas ficam no repositorio (via .gitkeep) porque o docker-compose monta ./data e ./fonte por bind.
+data/*
+!data/.gitkeep
+
+# Fontes de dados (planilhas e CSV com a massa de teste)
+fonte/*
+!fonte/.gitkeep
+
+# Arquivos temporarios do Excel/Word
+~$*
+
+# Variaveis de ambiente e segredos
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Logs e arquivos do sistema/editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,19 @@
+services:
+  stresstestapi:
+    build: .
+    image: stresstestapi:latest
+    container_name: stresstestapi
+    init: true                     # repassa o Ctrl+C/stop ao Node para salvar o teste em andamento
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:8090:8090"      # so acessivel nesta maquina
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - type: bind               # historico de testes, roteiros e regras (o mesmo do npm start)
+        source: ./data
+        target: /app/data
+      - type: bind               # fontes de dados (planilhas e CSV); gravavel para o envio de arquivos pela aba Fontes
+        source: ./fonte
+        target: /app/fonte
+    restart: "no"
